@@ -1,0 +1,15 @@
+# Dataset files
+Resources/
+
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Environment files
+.venv/
+venv/
+.env
