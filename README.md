@@ -1,81 +1,115 @@
-# Credit Risk EDA and Hypothesis Testing
+# Consumer Lending Risk Insights: EDA and Hypothesis Testing
 
-## Project Overview
+Exploratory data analysis and statistical testing on a consumer loan portfolio, to find what separates applicants who default from those who repay, and to turn the findings into a practical credit policy.
 
-This project focuses on analyzing consumer lending data to identify patterns and factors associated with loan defaults. Using Exploratory Data Analysis (EDA) and statistical hypothesis testing, the analysis explores borrower characteristics, credit scores, loan history, and other variables that may help assess credit risk.
+**Dataset:** 307,511 loan applicants, 1.67 million previous loan applications, and a column dictionary.
+**Headline:** 8.07% of applicants default (about 1 in 12). The external credit scores are by far the strongest signal. Income and loan size are weak.
 
-## Business Problem
+## Key findings
 
-Lenders need to assess the risk of borrowers defaulting on loans. The objective of this project is to understand which borrower characteristics are associated with higher default rates and derive meaningful insights that can support better credit risk assessment.
+| # | Finding | Evidence |
+|---|---|---|
+| 1 | External credit score is the dominant driver | Default rate falls from **22.9%** (weakest decile) to **2.0%** (strongest), an 11x gap |
+| 2 | Income and loan size are weak signals | Only the top income quintile stands out (6.5% vs 8.1-8.7%); the largest loans default *least* (6.1%) |
+| 3 | Youth and short job tenure add risk | Age 20-29: 11.4% vs 60+: 4.9%; under 2 years in job: about 11% vs 5.2% for 10+ years |
+| 4 | Occupation matters | Low-skill laborers 17.2% vs accountants 4.8% |
+| 5 | Past refusals predict default | 7.1% (none) rising to 12.6% (3+ refusals); relative risk 1.46x |
+| 6 | All 8 hypothesis tests are significant, effect sizes differ | With ~300k rows, significance is cheap, so effect sizes are reported alongside p-values |
+| 7 | Policy | A 4-tier scheme isolates a segment (15% of applicants) that produces 38% of defaults |
 
-Refer to [Problem Statement](Problem%20Statement.docx) for the detailed problem description.
+## Repository contents
 
-## Dataset Overview
+```
+.
+├── Credit_Risk_EDA.ipynb            # Full analysis, executed, with commentary
+├── Credit_Risk_Presentation.pptx    # 12-slide summary deck
+├── README.md
+└── Resources/                       # NOT included, see "Data" below
+    ├── credit_risk_applicants.csv
+    ├── credit_risk_previous_loans.csv
+    └── credit_risk_metadata.csv
+```
 
-The analysis uses two datasets:
+## Data
 
-- Current loan applicants: 307,511 records
-- Previous loan applications: approximately 1.67 million records
+The CSV files are not committed to the repository (the previous-loans file alone is about 400 MB). Place them in a folder called `Resources` next to the notebook, or change `DATA_DIR` in the first code cell.
 
-The overall default rate in the current applicant dataset is approximately **8.07%**.
+If you push this to GitHub, add a `.gitignore` containing:
 
-## Tools and Technologies
+```
+Resources/
+*.csv
+```
 
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Seaborn
-- SciPy
-- Jupyter Notebook
+## How to run
 
-## Project Workflow
+```bash
+pip install pandas numpy matplotlib seaborn scipy scikit-learn jupyter
+jupyter notebook Credit_Risk_EDA.ipynb
+```
 
-1. Data loading and understanding
-2. Data cleaning and preprocessing
-3. Missing value analysis
-4. Univariate and bivariate analysis
-5. Identification of relationships between variables and loan defaults
-6. Statistical hypothesis testing
-7. Credit risk segmentation
-8. Business insights and recommendations
+Run all cells top to bottom. The previous-loans file is read in chunks and only the needed columns are loaded, but allow about **2 GB of RAM**. Runtime is a few minutes on a laptop.
 
-## Key Findings
+## Methodology
 
-- Applicants in the weakest external credit score decile showed a default rate of 22.9%, compared with 2.0% in the strongest decile.
-- Previous loan application refusals were associated with a higher current default rate.
-- Employment duration, age, occupation, education, and housing characteristics showed differences in default patterns.
-- Income and loan amount showed relatively weak standalone relationships with default risk.
-- Risk segmentation identified groups with different observed default rates, supporting more differentiated risk assessment.
+### 1. Data cleaning
+- **`DAYS_EMPLOYED = 365243`** (about 1,000 years) affects 18% of rows, almost all pensioners. It is a placeholder, so it was set to missing and a 0/1 flag was kept (these applicants default less).
+- **Housing columns** exist in three near-identical versions (`_AVG`, `_MODE`, `_MEDI`) and are 40-70% empty. Duplicates were dropped; three representative columns kept.
+- **Outliers** (for example an income of 117 million) were winsorised at the 99.9th percentile. Rows were kept.
+- **External credit scores** were left missing, not imputed, because they are the strongest predictor.
+- Junk categories (6 rows), 16 near-constant document flags, and one sparse column were dropped. Missing occupation became "Unknown".
 
-## Risk Segmentation
+### 2. Feature engineering
+Age and tenure in years, credit-to-income and annuity-to-income ratios, average external score (`EXT_MEAN`), and banded versions (income and loan-size quintiles, age groups, score quartiles, previous-refusal groups).
 
-| Risk Category | Applicant Share | Default Rate |
-|---|---:|---:|
-| Fast-track | 48% | 3.7% |
-| Standard | 23% | 7.3% |
-| Enhanced | 14% | 10.9% |
-| Restrict | 15% | 20.6% |
+### 3. Exploratory analysis
+- **Univariate:** distributions of income, loan amount, annuity, age, education, tenure.
+- **Bivariate:** default rate by segment against the 8.07% baseline.
+- **Multivariate:** heatmaps for income x loan size, burden x income, age x occupation, housing quality x external score. Cells with fewer than 300 applicants are masked.
+- **Correlation:** correlation with default and among key variables (redundant pairs such as loan amount and goods price, r = 0.99).
+- **Previous loans:** summarised per customer (applications, refusals, approvals) and joined to applicants.
 
-These segments are exploratory and should not be treated as a validated production credit-scoring model.
+### 4. Hypothesis testing
+Eight tests, each with H0/H1, the test chosen and why, assumption checks, statistic, p-value, effect size and a plain-language conclusion. A Bonferroni threshold of 0.05 / 8 = 0.0063 is used.
 
-## Statistical Analysis
+| Test | Question | Method |
+|---|---|---|
+| H1 | Do defaulters earn less? | Welch t-test on log income (Mann-Whitney as a check) |
+| H2 | Does default rate differ by gender? | Two-proportion z-test (chi-square as a check) |
+| H3 | Is education associated with default? | Chi-square test of independence, Cramer's V |
+| H4 | Does the external score differ across education groups? | One-way ANOVA (Kruskal-Wallis as a check), eta-squared |
+| H5 | Do past refusals raise default risk? | One-sided two-proportion z-test, relative risk |
+| H6 | Is the portfolio default rate above a benchmark? | One-sample proportion z-test, sensitivity table |
+| H7 | Is income spread equal across groups? | F-test (Brown-Forsythe as a check) |
+| H8 | Do revolving loans default less than cash loans? | One-sided two-proportion z-test |
 
-Hypothesis testing was used to examine selected relationships and differences in default rates.
+### 5. Credit policy strategy
+A simple, explainable four-tier scheme built mainly on the external score:
 
-**Important:** Statistical significance was assessed at the 5% level. The test against the 7% benchmark produced a p-value of 0.068 and therefore did not meet the conventional 5% significance threshold.
+| Tier | Rule | Share of applicants | Default rate |
+|---|---|---|---|
+| Fast-track | Score above 0.50 (or no score) and fewer than 2 past refusals | 48% | 3.7% |
+| Standard | Score 0.35-0.50 with no flags, or higher score with 2+ refusals | 23% | 7.3% |
+| Enhanced checks | Score 0.35-0.50 and (2+ refusals, or age under 30, or under 2 years in job) | 14% | 10.9% |
+| Restrict | Score below 0.35 | 15% | 20.6% |
 
-## Repository Contents
-
-- `Credit_Risk_EDA.ipynb` – Jupyter Notebook containing the analysis.
-- `Problem Statement.docx` – Project problem statement.
+Declining the Restrict tier outright would lower the default rate from 8.07% to 5.85%, but would also turn away about 36,800 applicants who would have repaid (79% of the tier). The recommendation is to manage it with limits, tenor, guarantors and pricing instead. Recommendations also cover documentation, employment verification and a fairness guardrail (gender and age for profiling only, not as decision inputs).
 
 ## Limitations
 
-- The analysis identifies associations, not causal relationships.
-- The risk segments are based on exploratory analysis and have not been independently validated.
-- The findings should be evaluated for fairness and regulatory compliance before any real lending decision.
+- **The 7% benchmark in H6 is an assumption.** The brief gave none. At 8% the portfolio rate is not significantly above the benchmark (p = 0.068). Change `BENCHMARK` in the notebook to use your own figure.
+- **Tiers rank slightly worse than the raw score** (AUC 0.694 vs 0.716). The refusal and thin-file modifiers do not improve ranking; they guide what action to take.
+- **AUC is in-sample.** No hold-out set or time split was used.
+- **Association, not causation.** For example, revolving loans may look safer because of who takes them.
+- **One snapshot.** Stability across time or economic cycles is untested.
+- **External scores are a black box.** If they already encode loan history, the effect of past refusals is partly double-counted.
+- **Selection bias.** Outcomes are only observed for approved applicants.
+- **`TARGET = 1` means payment difficulty**, not necessarily a write-off.
 
-## Conclusion
+## Tech stack
 
-The project demonstrates how Python-based exploratory data analysis and statistical hypothesis testing can be used to understand consumer credit risk, identify patterns in borrower behaviour, and develop data-driven insights for lending decisions.
+Python, pandas, NumPy, SciPy, scikit-learn (AUC only), Matplotlib, Seaborn, Jupyter.
+
+## Author
+
+*Umang Kumar* 
