@@ -19,27 +19,40 @@ Exploratory data analysis and statistical testing on a consumer loan portfolio, 
 
 ## Repository contents
 
-```
-.
-├── Credit_Risk_EDA.ipynb            # Full analysis, executed, with commentary
-├── Credit_Risk_Presentation.pptx    # 12-slide summary deck
+
+
+```text
+credit-risk-eda-and-hypothesis-testing/
+│
+├── Credit_Risk_EDA.ipynb
+├── Credit_Risk_Presentation.pptx
+├── Problem Statement.docx
 ├── README.md
-└── Resources/                       # NOT included, see "Data" below
-    ├── credit_risk_applicants.csv
-    ├── credit_risk_previous_loans.csv
-    └── credit_risk_metadata.csv
+├── DATASET_SETUP.md
+├── requirements.txt
+└── .gitignore
 ```
 
 ## Data
 
-The CSV files are not committed to the repository (the previous-loans file alone is about 400 MB). Place them in a folder called `Resources` next to the notebook, or change `DATA_DIR` in the first code cell.
+The raw CSV datasets are not included in this repository because of their large size.
 
-If you push this to GitHub, add a `.gitignore` containing:
+### Download Dataset
 
-```
-Resources/
-*.csv
-```
+The complete dataset is available on Google Drive:
+
+[Download Credit Risk Datasets](https://drive.google.com/drive/folders/1R1s3ENLCHcu_5_Zwk40kV1_t2B0a6m1O?usp=drive_link)
+
+Access: Anyone with the link can view.
+
+To run the notebook:
+
+1. Obtain the three required CSV files.
+2. Create a folder named `Resources` in the project directory.
+3. Place all three CSV files inside it.
+4. Follow [DATASET_SETUP.md](DATASET_SETUP.md) for detailed instructions.
+
+The previous-loans dataset is approximately 400 MB. The notebook processes it in chunks and may require approximately 2 GB of RAM.
 
 ## How to run
 
